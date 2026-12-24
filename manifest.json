@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AI Voice Recorder",
-  "version": "0.1.2",
+  "version": "0.1.9",
   "description": "Локальный диктофон встреч",
   "action": {
     "default_title": "Открыть диктофон"
@@ -11,5 +11,16 @@
   },
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self';"
+  },
+  "version_name": "0.1.9 Search Export Beta",
+  "permissions": [
+    "offscreen",
+    "tabCapture",
+    "activeTab",
+    "sidePanel"
+  ],
+  "minimum_chrome_version": "116",
+  "side_panel": {
+    "default_path": "index.html"
   }
 }
