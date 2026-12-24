@@ -1,0 +1,37 @@
+name: Offline Whisper build
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save @huggingface/transformers@3.5.2 esbuild@0.25.5
+      - name: Bundle local runtime
+        run: |
+          mkdir -p dist/vendor dist/models/Xenova/whisper-base/onnx
+          cp manifest.json background.js recorder.js index.html asr.mjs transcription.mjs dist/
+          npx esbuild build-engine.mjs --bundle --platform=browser --format=esm --outfile=dist/vendor/engine.mjs
+          find node_modules/onnxruntime-web/dist -maxdepth 1 -type f \( -name '*.wasm' -o -name '*.mjs' \) -exec cp {} dist/vendor/ \;
+      - name: Download model at build time
+        run: |
+          base=https://huggingface.co/Xenova/whisper-base/resolve/main
+          for f in config.json generation_config.json tokenizer.json tokenizer_config.json preprocessor_config.json onnx/encoder_model_quantized.onnx onnx/decoder_model_merged_quantized.onnx; do
+            curl --fail --location --retry 3 "$base/$f" -o "dist/models/Xenova/whisper-base/$f"
+          done
+      - name: Package candidate
+        run: |
+          cd dist
+          zip -qr ../AI_Voice_Recorder_CANDIDATE.zip .
+          cd ..
+          sha256sum AI_Voice_Recorder_CANDIDATE.zip > SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AVR02E-unverified-candidate
+          path: |
+            AI_Voice_Recorder_CANDIDATE.zip
+            SHA256.txt
