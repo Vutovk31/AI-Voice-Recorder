@@ -29,7 +29,18 @@ jobs:
           npx playwright install --with-deps chromium
           sudo apt-get install -y espeak-ng xvfb
           espeak-ng -v ru -s 135 -w qa/russian.wav 'Привет. Это проверка записи русского языка.'
+          espeak-ng -v ru -s 135 -w qa/russian2.wav 'Сегодня хорошая погода. Мы работаем дома.'
+          espeak-ng -v ru -s 135 -w qa/russian3.wav 'Доброе утро. Начинаем рабочее совещание.'
           xvfb-run -a node qa/offline-asr.cjs
+      - name: Preserve ASR evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AVR-ASR-evidence
+          path: |
+            qa/*.wav
+            qa/asr-result.json
+          if-no-files-found: warn
       - name: Package candidate
         run: |
           cd dist
