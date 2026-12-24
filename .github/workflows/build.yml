@@ -1,67 +1,10 @@
-name: Offline Whisper build
-on: [push, workflow_dispatch]
+name: Offline Whisper build (legacy)
+on:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  build:
+  legacy:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: npm install --no-save @huggingface/transformers@3.5.2 esbuild@0.25.5
-      - name: Bundle local runtime
-        run: |
-          mkdir -p dist/vendor dist/models/Xenova/whisper-base/onnx
-          cp manifest.json background.js recorder.js index.html asr.mjs transcription.mjs dist/
-          npx esbuild build-engine.mjs --bundle --platform=browser --format=esm --outfile=dist/vendor/engine.mjs
-          find node_modules/onnxruntime-web/dist -maxdepth 1 -type f \( -name '*.wasm' -o -name '*.mjs' \) -exec cp {} dist/vendor/ \;
-      - name: Download model at build time
-        run: |
-          base=https://huggingface.co/Xenova/whisper-base/resolve/main
-          for f in config.json generation_config.json tokenizer.json tokenizer_config.json preprocessor_config.json onnx/encoder_model_quantized.onnx onnx/decoder_model_merged_quantized.onnx; do
-            curl --fail --location --retry 3 "$base/$f" -o "dist/models/Xenova/whisper-base/$f"
-          done
-      - name: Russian offline ASR acceptance
-        run: |
-          npm install --no-save @huggingface/transformers@3.5.2 esbuild@0.25.5 playwright@1.52.0
-          npx playwright install --with-deps chromium
-          sudo apt-get install -y espeak-ng xvfb
-          espeak-ng -v ru -s 135 -w qa/russian.wav 'Привет. Это проверка записи русского языка.'
-          espeak-ng -v ru -s 135 -w qa/russian2.wav 'Сегодня хорошая погода. Мы работаем дома.'
-          espeak-ng -v ru -s 135 -w qa/russian3.wav 'Доброе утро. Начинаем рабочее совещание.'
-          xvfb-run -a node qa/offline-asr.cjs
-      - name: Compare Whisper Small on identical samples
-        if: failure()
-        run: |
-          mkdir -p dist/models/Xenova/whisper-small/onnx
-          base=https://huggingface.co/Xenova/whisper-small/resolve/main
-          for f in config.json generation_config.json tokenizer.json tokenizer_config.json preprocessor_config.json onnx/encoder_model_quantized.onnx onnx/decoder_model_merged_quantized.onnx; do
-            curl --fail --location --retry 3 "$base/$f" -o "dist/models/Xenova/whisper-small/$f"
-          done
-          cp qa/asr-result.json qa/asr-base-result.json
-          sed 's@Xenova/whisper-base@Xenova/whisper-small@g' build-engine.mjs > build-small.mjs
-          npx esbuild build-small.mjs --bundle --platform=browser --format=esm --outfile=dist/vendor/engine.mjs
-          xvfb-run -a node qa/offline-asr.cjs
-      - name: Preserve ASR evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: AVR-ASR-evidence
-          path: |
-            qa/*.wav
-            qa/asr*result.json
-          if-no-files-found: warn
-      - name: Package candidate
-        run: |
-          cd dist
-          zip -qr ../AI_Voice_Recorder_CANDIDATE.zip .
-          cd ..
-          sha256sum AI_Voice_Recorder_CANDIDATE.zip > SHA256.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: AVR02E-unverified-candidate
-          path: |
-            AI_Voice_Recorder_CANDIDATE.zip
-            SHA256.txt
+      - run: echo 'Legacy AVR02 ASR benchmark frozen. Use AVR10 integration workflow when available.'
