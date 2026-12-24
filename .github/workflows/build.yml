@@ -23,6 +23,13 @@ jobs:
           for f in config.json generation_config.json tokenizer.json tokenizer_config.json preprocessor_config.json onnx/encoder_model_quantized.onnx onnx/decoder_model_merged_quantized.onnx; do
             curl --fail --location --retry 3 "$base/$f" -o "dist/models/Xenova/whisper-base/$f"
           done
+      - name: Russian offline ASR acceptance
+        run: |
+          npm install --no-save @huggingface/transformers@3.5.2 esbuild@0.25.5 playwright@1.52.0
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y espeak-ng xvfb
+          espeak-ng -v ru -s 135 -w qa/russian.wav 'Привет. Это проверка записи русского языка.'
+          xvfb-run -a node qa/offline-asr.cjs
       - name: Package candidate
         run: |
           cd dist
